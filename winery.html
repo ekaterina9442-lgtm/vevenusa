@@ -1,0 +1,99 @@
+<script>
+    const grapeCountEl = document.getElementById('grape-count');
+    const barrelFillEl = document.getElementById('barrel-fill');
+    const barrelIcon = document.getElementById('barrel-icon');
+    const totalWineEl = document.getElementById('total-wine');
+    const shelf = document.getElementById('shelf');
+
+    let totalGrapes = 0;
+    let barrelJuice = 0;
+    let totalWineBottles = parseInt(localStorage.getItem('total_wine_bottles')) || 0;
+
+    // Считаем сумму винограда из последних 5 игр
+    function calculateGrapes() {
+        let history = JSON.parse(localStorage.getItem('grape_scores')) || [];
+        totalGrapes = history.reduce((sum, current) => sum + current, 0);
+        
+        // Вычитаем уже потраченный виноград, который пошел на вино
+        let spentGrapes = parseInt(localStorage.getItem('spent_grapes_count')) || 0;
+        totalGrapes = Math.max(0, totalGrapes - spentGrapes);
+        
+        grapeCountEl.innerText = totalGrapes;
+    }
+
+    // Нажатие на ящик: отправляем виноград в бочку
+    function pressGrapes() {
+        if (totalGrapes <= 0) {
+            alert('У вас закончился собранный виноград! Вернитесь в игру и соберите еще 🍇');
+            return;
+        }
+        if (barrelJuice >= 10) {
+            alert('Бочка уже полная! Сначала разлейте вино по бутылкам 🍾');
+            return;
+        }
+
+        totalGrapes--;
+        barrelJuice++;
+        
+        // Записываем потраченную гроздь в память
+        let spentGrapes = parseInt(localStorage.getItem('spent_grapes_count')) || 0;
+        localStorage.setItem('spent_grapes_count', spentGrapes + 1);
+
+        updateUi();
+    }
+
+    // Нажатие на бутылку: разливаем вино, если накопилось 10 гроздей
+    function fillBottle() {
+        if (barrelJuice < 10) {
+            alert('В бочке недостаточно виноградного сока! Нужно выжать ровно 10 гроздей 🍇');
+            return;
+        }
+
+        barrelJuice = 0;
+        totalWineBottles++;
+        
+        localStorage.setItem('total_wine_bottles', totalWineBottles);
+
+        updateUi();
+        addBottleToShelf();
+    }
+
+    function updateUi() {
+        grapeCountEl.innerText = totalGrapes;
+        barrelFillEl.innerText = `Заполнено: ${barrelJuice}/10`;
+        totalWineEl.innerText = totalWineBottles;
+
+        // Визуально меняем бочку, когда она заполнена соком
+        if (barrelJuice === 10) {
+            barrelIcon.innerText = '🍷';
+            barrelFillEl.style.color = '#2ecc71';
+            barrelFillEl.innerText = 'ГОТОВО К РОЗЛИВУ!';
+        } else {
+            barrelIcon.innerText = '🛢️';
+            barrelFillEl.style.color = '#e74c3c';
+        }
+    }
+
+    function addBottleToShelf() {
+        const bottle = document.createElement('div');
+        bottle.classList.add('wine-bottle');
+        bottle.innerText = '🍷';
+        shelf.appendChild(bottle);
+        // Прокручиваем полку в конец, чтобы видеть новые бутылки
+        shelf.scrollLeft = shelf.scrollWidth;
+    }
+
+    // Инициализация при запуске страницы
+    calculateGrapes();
+    updateUi();
+    
+    // Отрисовываем уже имеющиеся бутылки из памяти в погребе
+    for (let i = 0; i < totalWineBottles; i++) {
+        const bottle = document.createElement('div');
+        bottle.classList.add('wine-bottle');
+        bottle.innerText = '🍷';
+        shelf.appendChild(bottle);
+    }
+</script>
+</body>
+</html>
